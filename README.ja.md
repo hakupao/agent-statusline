@@ -27,7 +27,7 @@ Read https://raw.githubusercontent.com/hakupao/agent-statusline/main/INSTALL.md 
 
 Claude が環境の確認、インストール、動作テストを行い、最後にアイコンが正しく見えるかを質問します。設定ファイルは事前にバックアップされ、変更されるのは `statusLine` だけです。すでに別のステータスラインがある場合は、置き換える前に確認します。
 
-**更新**するときは、同じ文をもう一度貼り付けてください。**アンインストール**は Claude に頼むだけで、元のステータスラインに戻ります。
+**更新**するときは、同じ文をもう一度貼り付けてください。**アンインストール**するときは、「Claude Code の設定フォルダーにある `statusline-install.mjs --uninstall` を実行して」と Claude に頼んでください。元のステータスラインに戻ります。
 
 ## 表示内容
 

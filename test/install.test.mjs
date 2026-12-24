@@ -86,6 +86,25 @@ test('update keeps the icon choice, own options and an edited script', () => wit
   assert.equal(read().statusLine.padding, 2);
 }));
 
+test('later runs keep the first backup, and the installed copy can switch icons and uninstall', () => {
+  const other = { type: 'command', command: 'my-own-line' };
+  withConfig({ statusLine: other }, ({ dir, file, install, read }) => {
+    const original = readFileSync(file, 'utf8');
+    ok(install('--replace'));
+    const copy = (...args) => spawnSync(process.execPath, [join(dir, 'statusline-install.mjs'), ...args], {
+      encoding: 'utf8', timeout: 60_000, env: { ...process.env, CLAUDE_CONFIG_DIR: dir },
+    });
+    ok(copy('--no-icons'));
+    assert.match(read().statusLine.command, /--no-icons$/);
+    assert.equal(readFileSync(`${file}.before-agent-statusline`, 'utf8'), original);
+    ok(copy('--uninstall'));
+    assert.equal(readFileSync(file, 'utf8'), original);
+    for (const name of ['statusline.mjs', 'statusline-install.mjs', 'statusline.previous.json']) {
+      assert.ok(!existsSync(join(dir, name)), `${name} left behind`);
+    }
+  });
+});
+
 test('leaves invalid settings alone', () => withConfig('{ "model": "opus", }', ({ file, install }) => {
   assert.equal(install().status, 1);
   assert.equal(readFileSync(file, 'utf8'), '{ "model": "opus", }');

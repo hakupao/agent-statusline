@@ -27,7 +27,7 @@ Read https://raw.githubusercontent.com/hakupao/agent-statusline/main/INSTALL.md 
 
 Claude 会检查环境、安装脚本、测试一遍，再问你图标显示是否正常。它会先备份你的设置，而且只改 `statusLine` 这一项。如果你已经有状态栏，它会先问你要不要替换。
 
-**更新**：再粘贴一次同样的话。**卸载**：直接让 Claude 卸载，原来的状态栏会恢复。
+**更新**：再粘贴一次同样的话。**卸载**：对 Claude 说“运行 Claude Code 配置目录里的 `statusline-install.mjs --uninstall`”，原来的状态栏会恢复。
 
 ## 显示什么
 

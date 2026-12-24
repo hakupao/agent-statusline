@@ -27,7 +27,7 @@ Read https://raw.githubusercontent.com/hakupao/agent-statusline/main/INSTALL.md 
 
 Claude checks your setup, installs the script, tests it, and asks whether the icons look right. Your settings are backed up first, and only the `statusLine` key changes. If you already have a status line, Claude asks before replacing it.
 
-To **update**, paste the same sentence again. To **uninstall**, ask Claude to uninstall it, and your previous status line comes back.
+To **update**, paste the same sentence again. To **uninstall**, say "Run `statusline-install.mjs --uninstall` in my Claude Code config folder", and your previous status line comes back.
 
 ## What it shows
 

@@ -6,7 +6,9 @@
 //   node install.mjs --replace     replace a status line that something else installed
 //   node install.mjs --uninstall   put the previous status line back
 //
-// Exit codes: 0 done, 1 error (nothing changed), 3 another status line exists (nothing changed).
+// A copy is kept in the Claude Code config folder as statusline-install.mjs, for later changes.
+//
+// Exit codes: 0 done, 1 error, 3 another status line exists. Settings change only on 0.
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
@@ -26,8 +28,10 @@ if (args.some((a) => !known.includes(a))) stop(1, `Unknown option. Use: ${known.
 if (+process.versions.node.split('.')[0] < 18) stop(1, `Node.js 18 or later is needed (this is ${process.version}).`);
 
 const configDir = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
-const source = join(dirname(fileURLToPath(import.meta.url)), 'statusline.mjs');
+const self = fileURLToPath(import.meta.url);
+const source = join(dirname(self), 'statusline.mjs');
 const target = join(configDir, 'statusline.mjs');
+const installerCopy = join(configDir, 'statusline-install.mjs');
 const previousFile = join(configDir, 'statusline.previous.json');
 const MARK = 'github.com/hakupao/agent-statusline';
 
@@ -47,10 +51,11 @@ if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
 }
 
 function saveSettings() {
+  // The backup holds the settings from before the first install, so later runs keep it.
   const backup = `${settingsPath}.before-agent-statusline`;
   let mode = 0o600;
   if (existsSync(settingsPath)) {
-    copyFileSync(settingsPath, backup);
+    if (!isOurs || !existsSync(backup)) copyFileSync(settingsPath, backup);
     mode = statSync(settingsPath).mode;
     console.log(`Backup:     ${backup}`);
   }
@@ -75,6 +80,7 @@ if (has('--uninstall')) {
   saveSettings();
   rmSync(target, { force: true });
   rmSync(previousFile, { force: true });
+  rmSync(installerCopy, { force: true });
   console.log(previous ? 'Uninstalled. The previous status line is back.' : 'Uninstalled.');
   process.exit(0);
 }
@@ -97,15 +103,28 @@ if (trial.status !== 0 || !trial.stdout.includes('42%')) {
   stop(1, 'The status line script did not run correctly, so nothing was changed.', trial.stderr || String(trial.error ?? ''));
 }
 
-if (existsSync(target) && readFileSync(target, 'utf8') !== readFileSync(source, 'utf8')) {
-  copyFileSync(target, `${target}.bak`);
-  console.log(`Old script: ${target}.bak`);
+// Does nothing when the installed copy of this installer runs: the files are already in place.
+function place(from, to) {
+  if (existsSync(to)) {
+    if (realpathSync(from) === realpathSync(to)) return;
+    if (to === target && readFileSync(to, 'utf8') !== readFileSync(from, 'utf8')) {
+      copyFileSync(to, `${to}.bak`);
+      console.log(`Old script: ${to}.bak`);
+    }
+  }
+  copyFileSync(from, to);
 }
-copyFileSync(source, target);
+place(source, target);
+place(self, installerCopy);
 console.log(`Script:     ${target}`);
 
 // On an update, keep the user's own command unless they asked for a different icon mode.
-if (!isOurs || has('--icons') || has('--no-icons')) {
+const change = !isOurs || has('--icons') || has('--no-icons');
+const check = run(change ? wanted : command);
+if (check.status !== 0 || !check.stdout.includes('42%')) {
+  stop(1, 'The command does not run in a plain shell, so the settings were not changed. Is "node" on your PATH?', check.stderr);
+}
+if (change) {
   if (current && !isOurs) writeFileSync(previousFile, JSON.stringify(current, null, 2) + '\n', { mode: 0o600 });
   else if (!current) rmSync(previousFile, { force: true });
   settings.statusLine = { ...(isOurs ? current : {}), type: 'command', command: wanted, refreshInterval: current?.refreshInterval ?? 30 };
@@ -114,9 +133,6 @@ if (!isOurs || has('--icons') || has('--no-icons')) {
   console.log('Settings:   unchanged');
 }
 
-const check = run(settings.statusLine.command);
-if (check.status !== 0 || !check.stdout.includes('42%')) {
-  stop(1, 'Installed, but the command does not run in a plain shell. Is "node" on your PATH?', check.stderr);
-}
 if (settings.disableAllHooks) console.log('Warning:    disableAllHooks is on in settings.json, which also hides the status line.');
+console.log(`Later:      node "${installerCopy.replace(/\\/g, '/')}" with --no-icons, --icons or --uninstall`);
 console.log(`Done. Icons: ${icons ? 'on (needs a Nerd Font)' : 'off'}. It appears in Claude Code after the next message.`);

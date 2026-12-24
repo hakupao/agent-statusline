@@ -9,6 +9,9 @@
 //   --no-icons                        plain symbols, for terminals without a Nerd Font
 //   --color=auto|truecolor|256|none   auto detects the terminal; NO_COLOR also turns colours off
 //
+// Change icons or uninstall: node statusline-install.mjs --icons | --no-icons | --uninstall
+// (it is next to this script).
+//
 // Debugging: create a folder named statusline-debug next to this script, and the last input and
 // output are saved there.
 import { execFile, spawn } from 'node:child_process';
