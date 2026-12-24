@@ -1,0 +1,13 @@
+{
+  "name": "agent-statusline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A colourful three-row status line for Claude Code",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test test/statusline.test.mjs test/install.test.mjs"
+  }
+}
